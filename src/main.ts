@@ -1384,7 +1384,7 @@ function utf8ToBase64(text: string): string {
 function autoResizeComposerTextarea(el: HTMLTextAreaElement | null): void {
   if (!el) return;
   el.style.height = "auto";
-  const next = Math.min(Math.max(el.scrollHeight, 36), 132);
+  const next = Math.min(Math.max(el.scrollHeight, 52), 180);
   el.style.height = `${next}px`;
 }
 
@@ -5682,7 +5682,7 @@ function renderDesktopDetailDrawer(
               ${card.stepLabel ? `<span>· ${escapeHtml(card.stepLabel)}</span>` : ""}
               ${card.hopCount > 0 ? `<span>· ${tHtml("{0}跳", card.hopCount)}</span>` : ""}
             </div>
-            ${card.lastError ? `<div class="wx-task-card-err">${escapeHtml(card.lastError)}</div>` : ""}
+            ${card.lastError ? `<div class="wx-task-card-err">${escapeHtml(tBackend(card.lastError))}</div>` : ""}
             ${delivHtml}
             <div class="wx-task-card-ops">
               ${card.rootUserMsgId ? `<button class="mini-btn" data-save-task-template-id="${escapeHtml(card.id)}" type="button" title="${tHtml("将该任务接力链路保存为模板")}">${tHtml("存为模板")}</button>` : ""}
@@ -8830,6 +8830,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
         <select id="modal-language-select" class="modal-input setting-select">
           <option value="zh-CN" lang="zh-CN" ${getLanguage() === "zh-CN" ? "selected" : ""}>简体中文</option>
           <option value="en" lang="en" ${getLanguage() === "en" ? "selected" : ""}>English</option>
+          <option value="es" lang="es" ${getLanguage() === "es" ? "selected" : ""}>Español</option>
         </select>
       </label>
       <div class="appearance-section">
@@ -10384,7 +10385,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               const testBadge = testRes
                 ? testRes.ok
                   ? `<div class="mcp-test-ok">${tHtml("已发现 {0} 个工具：{1}", testRes.tools.length, escapeHtml(testRes.tools.map((x) => x.name).slice(0, 6).join(", ")))}</div>`
-                  : `<div class="mcp-test-err">${escapeHtml(testRes.error || t("连接失败"))}</div>`
+                  : `<div class="mcp-test-err">${escapeHtml(testRes.error ? tBackend(testRes.error) : t("连接失败"))}</div>`
                 : "";
               return `
                 <div class="ext-agent-card mcp-server-row">
@@ -10512,7 +10513,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
               const testHtml = testRes
                 ? testRes.ok
                   ? `<div class="mcp-test-ok">${tHtml("连通正常：{0}（{1}ms）· {2}", escapeHtml(testRes.accountLabel || ""), testRes.latencyMs, escapeHtml(testRes.replyPreview || "OK"))}</div>`
-                  : `<div class="mcp-test-err">${escapeHtml(testRes.error || t("测试失败"))}</div>`
+                  : `<div class="mcp-test-err">${escapeHtml(testRes.error ? tBackend(testRes.error) : t("测试失败"))}</div>`
                 : "";
               const membersHtml = pool.accountKeys
                 .map((k) => {
@@ -12479,7 +12480,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
       ? lastMsg.role === "user"
         ? t("我: {0}", lastMsg.content)
         : lastMsg.content.trim() ||
-          (lastMsg.status === "error" ? t("[失败] {0}", lastMsg.error ?? t("发送失败")) : t("正在回复…"))
+          (lastMsg.status === "error" ? t("[失败] {0}", lastMsg.error ? tBackend(lastMsg.error) : t("发送失败")) : t("正在回复…"))
       : ext.kind === "openai_api"
         ? ext.model || ext.baseUrl || "OpenAI API"
         : `${ext.command} ${ext.args.join(" ")}`.trim() || t("本地 CLI");
@@ -13371,7 +13372,7 @@ function renderHistory({ owner, before, history }: ReturnType<typeof chatPage>):
       <div class="group-msg-col">
         <div class="group-msg-head">${escapeHtml(name)} · ${escapeHtml(formatChatDividerTime(message.createdAtMs))}</div>
         <div class="group-bubble ${role}">
-          <div class="group-msg-text md-rendered">${renderMessageTextWithMentions(content || message.error || "", [])}</div>
+          <div class="group-msg-text md-rendered">${renderMessageTextWithMentions(content || (message.error ? tBackend(message.error) : ""), [])}</div>
           ${renderMessageMediaHtml(message.media ?? [])}
         </div>
       </div>
@@ -15223,7 +15224,7 @@ function renderGroupTaskSummaryBarHtml(state: ManagerSnapshot, group: GroupChatR
           .map((c) => {
             const nextStatus: GroupTaskCardStatus = c.status === "done" ? "in_progress" : "done";
             const metaText = c.status === "blocked" && c.lastError
-              ? c.lastError
+              ? tBackend(c.lastError)
               : c.stepLabel || (c.currentOwnerName ? `@${c.currentOwnerName}` : "");
             const delivCount = c.deliverables?.length ?? 0;
             return `<div class="group-task-summary-row status-${escapeHtml(c.status)}">
@@ -19690,7 +19691,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
           {
             label: t("全体成员"),
             sub: t("向全部有效成员转发"),
-            insert: getLanguage() === "en" ? "all" : "全体成员",
+            insert: getLanguage() === "zh-CN" ? "全体成员" : "all",
           },
           ...groupByMemberCategory(
             state,
@@ -20104,7 +20105,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   document.querySelector<HTMLSelectElement>("#modal-language-select")?.addEventListener("change", (event) => {
     const value = (event.currentTarget as HTMLSelectElement).value;
-    if (value !== "zh-CN" && value !== "en") return;
+    if (value !== "zh-CN" && value !== "en" && value !== "es") return;
     setLanguage(value);
     void syncNativeLanguage();
     rerenderPreservingScroll();
@@ -27223,7 +27224,9 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     btn.addEventListener("click", async () => {
       const url = btn.dataset.openExternal;
       if (!url) return;
-      await invoke("open_external_url", { url }).catch(() => {});
+      await invoke("open_external_url", { url }).catch(() => {
+        window.alert(`No se pudo abrir el enlace automáticamente. Ábrelo manualmente:\n${url}`);
+      });
     });
   });
 
@@ -27913,12 +27916,16 @@ async function bootstrap(): Promise<void> {
       void loadHistory(historyButton);
       return;
     }
-    const anchor = target?.closest<HTMLAnchorElement>("a.md-link[href], a.group-media-file[href], a.group-media-img-link[href], .group-media-doc-ops a[href], .modal-footer a.btn[href]");
+    // Intercept every external link: target=_blank is dead inside Android
+    // WebViews, which silently swallowed connector/token windows (#86, #17, #2).
+    const anchor = target?.closest<HTMLAnchorElement>("a[href]");
     if (!anchor) return;
     const href = anchor.getAttribute("href") ?? "";
     if (/^https?:\/\//i.test(href)) {
       ev.preventDefault();
-      void invoke("open_external_url", { url: href });
+      void invoke("open_external_url", { url: href }).catch(() => {
+        window.alert(`No se pudo abrir el enlace automáticamente. Ábrelo manualmente:\n${href}`);
+      });
     }
   });
 

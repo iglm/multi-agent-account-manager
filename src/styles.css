@@ -15448,3 +15448,19 @@ body.wx-split-dragging {
   gap: 8px;
   font-size: 12px;
 }
+
+/* Large groups on phones: roomy composer, compact round panel, cheaper render (#86). */
+.group-msg { content-visibility: auto; contain-intrinsic-size: auto 120px; }
+@media (max-width: 760px) {
+  .group-composer, .wx-group-composer { padding: 8px 10px 10px; gap: 6px; }
+  .composer-input-box .group-chat-input, .group-chat-input {
+    min-height: 52px; max-height: 180px; font-size: 16px; line-height: 22px; padding: 12px;
+  }
+  .group-send-btn { height: 52px; }
+  .group-round-status-bar { max-height: 76px; overflow-y: auto; }
+  .group-round-chips, .group-target-chips, .wx-composer-toolbar {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%;
+  }
+  .group-round-chip, .group-target-chip { flex-shrink: 0; }
+  .group-msg, .group-round-chip, .group-target-chip { transition: none; animation: none; }
+}
